@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bear Creek Interest Survey</title>
+<meta name="description" content="An interactive tally of a meeting's role interest survey. People see which roles have volunteers, and see each person's answers. People can add a person or change answers in a grid. Changes stay in that browser only.">
+</head>
+<body>
+<style id="css">
+:root{color-scheme:light dark;
+--bg:light-dark(#f6f9fc,#182028);--panel:light-dark(#fff,#212b36);--ink:light-dark(#33475c,#e9eef4);--muted:light-dark(#72869c,#9fb0c2);
+--line:light-dark(#d8e3ee,#33414f);--acc:light-dark(#6f93bf,#8fb2db);--accd:light-dark(#4a6fa5,#b7d1ec);--chip:light-dark(#eaf1f8,#243040);
+--more:light-dark(#c9d9ec,#3a4d63);--band:light-dark(#4a6fa5,#2a3a4c);--bandink:#fff;--warn:light-dark(#9a5b2e,#e6b48c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow-x:clip}
+header{background:var(--band);color:var(--bandink)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+header .wrap{padding-block:28px 0}
+h1{font-size:clamp(30px,5vw,46px);line-height:1.05;margin:0 0 6px;font-weight:750}
+header p{margin:0 0 18px;max-width:68ch;opacity:.9}
+.figs{display:flex;flex-wrap:wrap;gap:12px 36px;padding-bottom:20px}
+.fig b{display:block;font-size:34px;line-height:1.1}
+.fig span{font-size:14px;opacity:.85}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav{gap:8px}
+nav a{color:var(--bandink);text-decoration:none;padding:16px 36px;border-radius:14px 14px 0 0;font-weight:700;font-size:clamp(22px,3.5vw,30px);line-height:1.2;min-height:60px;background:#ffffff22}
+@media(max-width:500px){nav a{padding:12px 18px}}
+nav a[aria-current=page]{background:var(--bg);color:var(--ink)}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:20px 0 14px}
+input,select,button{font:inherit;font-size:16px}
+input[type=search],input[type=text]{padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);min-height:44px;width:min(320px,100%)}
+button,.chipbtn{min-height:44px;padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button.pri{background:var(--accd);border-color:var(--accd);color:var(--panel);font-weight:600}
+button:disabled{opacity:.5;cursor:default}
+.chipbtn[aria-pressed=true]{background:var(--accd);color:var(--panel);border-color:var(--accd)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.key{display:flex;gap:16px;font-size:14px;color:var(--muted);flex-wrap:wrap}
+.sw{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:6px}
+.sI{background:var(--accd)}.sT{background:var(--more)}
+.group:first-child{margin-top:16px}
+.role{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:10px;display:grid;grid-template-columns:minmax(0,1fr);gap:6px 20px;align-items:center}
+.role h3{margin:0;font-size:17px}
+.role .n{font-size:14px;color:var(--muted)}
+.gap{color:var(--warn);font-weight:600}
+.track{display:flex;height:14px;border-radius:7px;background:var(--chip);overflow:hidden}
+.track i{display:block;height:100%}
+.names{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px}
+.nm{font-size:14px;padding:3px 10px;border-radius:999px;background:var(--chip)}
+.nm.I{background:var(--accd);color:var(--panel)}
+.nm.T{background:var(--more);color:var(--ink)}
+@media(max-width:640px){.role{grid-template-columns:minmax(0,1fr)}}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.card h3{margin:0 0 4px;font-size:18px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.card h3 small{font-size:13px;color:var(--muted);font-weight:400}
+.card ul{list-style:none;padding:0;margin:8px 0 0;display:flex;flex-wrap:wrap;gap:6px}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+table{border-collapse:collapse;font-size:14px}
+th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}
+thead th{vertical-align:bottom;font-weight:600;min-width:92px;max-width:120px;font-size:13px;line-height:1.25}
+tbody th{white-space:nowrap;position:sticky;left:0;background:var(--panel);z-index:1}
+td button{min-height:36px;min-width:84px;padding:4px 8px;border-radius:8px;font-size:13px}
+td button.I{background:var(--accd);color:var(--panel);border-color:var(--accd)}
+td button.T{background:var(--more);color:var(--ink);border-color:var(--more)}
+td button.chg{outline:2px dashed var(--warn);outline-offset:1px}
+.save{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:12px 0;display:flex;gap:10px;flex-wrap:wrap;align-items:center;z-index:3}
+.save[hidden]{display:none}
+.msg{font-size:14px;color:var(--muted)}
+.note{font-size:14px;color:var(--muted);margin:14px 0 30px;max-width:75ch}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);max-width:min(560px,94vw);width:100%;padding:20px}
+dialog::backdrop{background:#0006}
+dialog h2{margin:0 0 12px}
+.frow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:15px}
+.frow select{padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);min-height:44px}
+.dlist{max-height:55vh;overflow:auto;margin:12px 0}
+.drow{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+label.blk{display:block;font-weight:600;margin-bottom:6px}
+@media(prefers-reduced-motion:no-preference){.track i{transition:width .3s}}
+</style>
+
+<div id="app">
+<header>
+ <div class="wrap">
+  <h1>Bear Creek Interest Survey</h1>
+  <p>See who has interest in each role. Use the tabs to look at the roles, the people, or the full grid.</p>
+  <nav id="tabs">
+   <a href="#roles">Roles</a>
+   <a href="#people">People</a>
+   <a href="#grid">Grid</a>
+  </nav>
+ </div>
+</header>
+<main class="wrap">
+ <div class="bar">
+  <input type="search" id="q" placeholder="Find a role or a name" aria-label="Find a role or a name">
+  <button id="add" class="pri" type="button">Add a person</button>
+ </div>
+ <div class="key"><span><i class="sw sI"></i>Interested</span><span><i class="sw sT"></i>Tell me more</span><span class="gap">No answers yet</span></div>
+ <section id="view"></section>
+ <div class="save" id="savebar" hidden>
+  <button class="pri" id="save" type="button">Save changes</button>
+  <button id="undo" type="button">Undo last change</button>
+  <button id="discard" type="button">Discard changes</button>
+  <span class="msg" id="msg"></span>
+ </div>
+ <p class="note">Data source: Bear_Creek_Interest_Survey.xlsx, Responses sheet. Changes you save stay in this browser only. <button id="reset" type="button">Show the survey data again</button> The Hospitality question was one combined question on the paper form. <button id="copy" type="button">Copy as CSV</button> <span class="msg" id="copymsg"></span></p>
+</main>
+<dialog id="dlg">
+ <form id="pform" method="dialog">
+  <h2 id="dtitle">Add a person</h2>
+  <label class="blk" for="pname">Name</label>
+  <input type="text" id="pname" required autocomplete="off">
+  <div class="dlist" id="dlist"></div>
+  <div class="drow">
+   <button type="button" id="pdel" hidden>Remove this person</button>
+   <button type="button" id="pcancel">Cancel</button>
+   <button type="submit" class="pri">Keep</button>
+  </div>
+ </form>
+</dialog>
+</div>
+
+<script type="application/json" id="data">{"roles":["Recording Clerk / minute-taker","Zoom host for worship/business meeting","Correspondence & deadline tracking","Query response coordinator","Safe / archive transcription","Newsletter / Outreach support","Website support","Treasurer support","Prairie Awakening documentation","Ministry & Counsel","Religious Education / Spiritual Enrichment","Hospitality — Midyear Meeting","Hospitality — general","Recorder","Funeral & Memorial","House & Grounds","Library / Historian-Archivist","Trustees","Presiding Clerk, now or in training"],"remote":["Yes","Yes","Yes","Yes","Yes","Yes","Yes","Mostly","Mostly","Partly","Partly","Partly","Partly","Partly","Partly","No","No","No","No"],"people":[{"n":"Jeff Kisling","a":{"0":"I","1":"I","3":"I","4":"I"}},{"n":"Nat Case","a":{"1":"I","3":"I","6":"I","9":"T","17":"I","18":"T"}},{"n":"Karen Morey","a":{"10":"T"}},{"n":"Jenny Cisar","a":{"5":"I","6":"T","7":"T","13":"T","14":"I"}},{"n":"Alan Blakestad","a":{"0":"I","1":"I","2":"I","3":"I"}},{"n":"Earthlink Russ Jackie","a":{"4":"I","6":"I","7":"I","10":"I","11":"I"}},{"n":"Liz Oppenheimer","a":{"0":"I","1":"I","3":"T","5":"T","6":"T","9":"I","10":"I","13":"T","18":"T"}},{"n":"Nancy Osborn Johnsen","a":{"0":"I","4":"I","13":"I","14":"I","16":"I"}}]}</script>
+
+<script id="code">
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const PRISTINE=$('app').outerHTML, CSS=$('css').outerHTML, CODE=$('code').outerHTML, HEAD=document.head.querySelector('meta[name="claude:search"]')?.outerHTML||'';
+const saved=JSON.parse($('data').textContent);
+const roles=saved.roles, remote=saved.remote;
+const KEY='bear-creek-interest-survey';
+try{const ls=JSON.parse(localStorage.getItem(KEY)||'null');if(ls?.people)saved.people=ls.people;}catch{}
+let people=JSON.parse(JSON.stringify(saved.people));
+let history=[];
+const LEV=['Yes','Mostly','Partly','No'];
+const LEVTXT={Yes:'Remote',Mostly:'Mostly remote',Partly:'Partly remote',No:'In person'};
+let lev=new Set(LEV), q='';
+const LBL={I:'Interested',T:'Tell me more','':'—'};
+const view=()=>['roles','people','grid'].includes(location.hash.slice(1))?location.hash.slice(1):'roles';
+const dirty=()=>JSON.stringify(people)!==JSON.stringify(saved.people);
+
+const hot=window.claude?.hot;
+hot?.snapshot(()=>({people,history}));
+
+function roleVisible(i){return lev.has(remote[i])}
+function match(s){return !q||s.toLowerCase().includes(q)}
+
+function figs(){
+ const n=people.length;
+ const covered=roles.filter((r,i)=>people.some(p=>p.a[i]==='I')).length;
+ const gaps=roles.filter((r,i)=>!people.some(p=>p.a[i])).length;
+ const ans=people.reduce((s,p)=>s+Object.keys(p.a).length,0);
+ $('figs').innerHTML=[[n,'people answered'],[covered+' of '+roles.length,'roles with an Interested answer'],[gaps,'roles with no answers'],[ans,'answers in total']]
+  .map(([b,s])=>`<div class="fig"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
+}
+function filters(){
+ $('remote').innerHTML=LEV.map(l=>`<button type="button" class="chipbtn" data-l="${l}" aria-pressed="${lev.has(l)}">${LEVTXT[l]}</button>`).join('');
+}
+function rolesView(){
+ const max=Math.max(1,people.length);
+ return LEV.filter(l=>lev.has(l)).map(l=>{
+  const rows=roles.map((r,i)=>i).filter(i=>remote[i]===l).filter(i=>match(roles[i])||people.some(p=>p.a[i]&&match(p.n)));
+  if(!rows.length)return'';
+  return `<div class="group">`+rows.map(i=>{
+   const I=people.filter(p=>p.a[i]==='I'),T=people.filter(p=>p.a[i]==='T');
+   const cnt=I.length||T.length?`${I.length} interested, ${T.length} tell me more`:'<span class="gap">No answers yet</span>';
+   return `<div class="role"><div><h3>${esc(roles[i])}</h3><div class="n">${cnt}</div></div>
+    <div class="names">${I.map(p=>`<span class="nm I">${esc(p.n)}</span>`).join('')}${T.map(p=>`<span class="nm T">${esc(p.n)}</span>`).join('')}</div></div>`;
+  }).join('')+'</div>';
+ }).join('')||'<p>No roles match.</p>';
+}
+function peopleView(){
+ const list=people.map((p,k)=>({p,k})).filter(({p})=>match(p.n)||Object.keys(p.a).some(i=>match(roles[i])));
+ if(!list.length)return'<p>No people match.</p>';
+ return '<div class="cards" style="margin-top:16px">'+list.map(({p,k})=>{
+  const ks=Object.keys(p.a).map(Number).filter(roleVisible).sort((a,b)=>(p.a[a]>p.a[b]?1:-1)||a-b);
+  return `<div class="card"><h3>${esc(p.n)}<small>${ks.length} roles</small></h3>
+   <ul>${ks.map(i=>`<li class="nm ${p.a[i]}" title="${LBL[p.a[i]]}">${esc(roles[i])}</li>`).join('')||'<li class="msg">No roles in this filter</li>'}</ul>
+   <p style="margin:10px 0 0"><button type="button" data-edit="${k}">Change answers</button></p></div>`;
+ }).join('')+'</div>';
+}
+function gridView(){
+ const cols=roles.map((r,i)=>i).filter(i=>roleVisible(i)&&(match(roles[i])||people.some(p=>match(p.n))));
+ const rows=people.map((p,k)=>({p,k})).filter(({p})=>match(p.n)||cols.some(i=>match(roles[i])));
+ const orig=saved.people;
+ return `<p class="msg" style="margin:16px 0 8px">Click a cell to change it: blank, then Interested, then Tell me more.</p><div class="scroll"><table><thead><tr><th>Name</th>${cols.map(i=>`<th>${esc(roles[i])}</th>`).join('')}</tr></thead><tbody>`+
+  rows.map(({p,k})=>`<tr><th scope="row">${esc(p.n)}</th>${cols.map(i=>{const v=p.a[i]||'';const o=orig.find(x=>x.n===p.n);const chg=!o||(o.a[i]||'')!==v;
+   return `<td><button type="button" class="${v}${chg&&v!==(o?.a[i]||'')?' chg':''}" data-c="${k},${i}" aria-label="${esc(p.n)}, ${esc(roles[i])}: ${LBL[v]}">${LBL[v]}</button></td>`}).join('')}</tr>`).join('')+
+  `<tr><th scope="row">Interested count</th>${cols.map(i=>`<td>${people.filter(p=>p.a[i]==='I').length}</td>`).join('')}</tr></tbody></table></div>`;
+}
+function render(){
+ const v=view();
+ document.querySelectorAll('#tabs a').forEach(a=>a.setAttribute('aria-current',a.hash==='#'+v?'page':'false'));
+
+ $('view').innerHTML=v==='roles'?rolesView():v==='people'?peopleView():gridView();
+ $('savebar').hidden=!dirty();
+ $('undo').disabled=!history.length;
+}
+function change(fn){history.push(JSON.stringify(people));fn();$('msg').textContent='';render();}
+
+// dialog
+let editing=-1;
+function openDlg(k){
+ editing=k;const p=k>=0?people[k]:{n:'',a:{}};
+ $('dtitle').textContent=k>=0?'Change answers':'Add a person';
+ $('pname').value=p.n;$('pdel').hidden=k<0;
+ $('dlist').innerHTML=roles.map((r,i)=>`<div class="frow"><label for="r${i}">${esc(r)}</label><select id="r${i}"><option value="">—</option><option value="I"${p.a[i]==='I'?' selected':''}>Interested</option><option value="T"${p.a[i]==='T'?' selected':''}>Tell me more</option></select></div>`).join('');
+ $('dlg').showModal();$('pname').focus();
+}
+$('add').onclick=()=>openDlg(-1);
+$('pcancel').onclick=()=>$('dlg').close();
+$('pdel').onclick=()=>{const k=editing;$('dlg').close();change(()=>people.splice(k,1));};
+$('pform').addEventListener('submit',e=>{
+ e.preventDefault();const n=$('pname').value.trim();if(!n)return;
+ const a={};roles.forEach((r,i)=>{const v=$('r'+i).value;if(v)a[i]=v;});
+ const k=editing;$('dlg').close();
+ change(()=>{if(k>=0)people[k]={n,a};else people.push({n,a});});
+});
+$('view').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.edit)return openDlg(+b.dataset.edit);
+ if(b.dataset.c){const[k,i]=b.dataset.c.split(',');change(()=>{const a=people[k].a,v=a[i]||'';const nx=v===''?'I':v==='I'?'T':'';if(nx)a[i]=nx;else delete a[i];});}
+});
+$('q').addEventListener('input',e=>{q=e.target.value.trim().toLowerCase();render();});
+$('undo').onclick=()=>{if(history.length){people=JSON.parse(history.pop());render();}};
+$('discard').onclick=()=>{history=[];people=JSON.parse(JSON.stringify(saved.people));render();};
+addEventListener('hashchange',render);
+
+function csv(){
+ const c=s=>/[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;
+ return [['Name',...roles],...people.map(p=>[p.n,...roles.map((r,i)=>LBL[p.a[i]||'']==='—'?'':LBL[p.a[i]])])].map(r=>r.map(c).join(',')).join('\n');
+}
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(csv());$('copymsg').textContent='Copied.';}catch{$('copymsg').textContent='The browser did not let the page copy.';}};
+addEventListener('claude:export',e=>e.detail.setRows('#view',people.map(p=>Object.fromEntries([['Name',p.n],...roles.map((r,i)=>[r,p.a[i]?LBL[p.a[i]]:''])]))));
+
+$('save').onclick=()=>{
+ const m=$('msg');
+ try{localStorage.setItem(KEY,JSON.stringify({people}));saved.people=JSON.parse(JSON.stringify(people));history=[];render();m.textContent='Saved in this browser only. Use Copy as CSV to send changes to the clerk.';}
+ catch{m.textContent='This browser did not let the page save.';}
+};
+$('reset').onclick=()=>{try{localStorage.removeItem(KEY);}catch{}location.reload();};
+
+const start=d=>{if(d?.people){people=d.people;history=d.history||[];}render();};
+hot?.ready?hot.ready(start):start(hot?.data??{});
+}
+</script>
+</body>
+</html>
